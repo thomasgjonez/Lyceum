@@ -1,0 +1,5 @@
+I thought about this for several hours and came up with a webapp called Socrates(or Minerva) still thinking about the name.
+
+The gist is an AI learning platform where a main “orchestrator” first gets to know the student—their goals, skill level, strengths, weaknesses, and how they like to learn and then creates a team of specialized tutor agents tailored to them. Each tutor won't be just a different personality, but actually teaches in a different way, like walking through problems step-by-step, explaining concepts more intuitively, or helping the student think through mistakes instead of just giving answers. Over time, the system keeps track of the student’s progress and adjusts which tutors are used and how they teach, while also plugging into real things like assignments or study plans so it feels like a personalized learning system, not just another chatbot. Also have the idea of uploading or fetching syllabi or textbooks, ingesting them, and using them as RAGs for the models to use so that no other outside materials affect the response.
+
+I also started on the general architecture of this app with help from codex
