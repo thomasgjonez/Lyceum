@@ -1,7 +1,18 @@
 import type { Request, Response, NextFunction } from "express";
 
 import { studentProfileModel } from "../models/studentProfileModel.js";
-import type { OnboardingRequestBody } from "../types/domain.js";
+import type {
+  OnboardingRequestBody,
+  StudentProfileResponseData
+} from "../types/api.js";
+import { notFound } from "../utils/errors.js";
+import { sendSuccess } from "../utils/http.js";
+import {
+  assertValidOnboardingResponseData,
+  assertValidStudentProfileResponseData,
+  validateOnboardingRequestBody,
+  validateStudentIdParam
+} from "../utils/validation.js";
 
 export async function submitOnboarding(
   req: Request<unknown, unknown, OnboardingRequestBody>,
@@ -9,14 +20,7 @@ export async function submitOnboarding(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { name, email, goals, skillLevel, learningStyle } = req.body;
-
-    if (!name || !goals?.length || !skillLevel || !learningStyle) {
-      res.status(400).json({
-        error: "name, goals, skillLevel, and learningStyle are required."
-      });
-      return;
-    }
+    const { name, email, goals, skillLevel, learningStyle } = validateOnboardingRequestBody(req.body);
 
     const profile = studentProfileModel.createOrUpdate({
       name,
@@ -26,12 +30,37 @@ export async function submitOnboarding(
       learningStyle
     });
 
-    res.status(201).json({
-      message: "Onboarding profile saved.",
-      data: profile
-    });
+    sendSuccess(
+      res,
+      201,
+      assertValidOnboardingResponseData({
+        profile
+      })
+    );
   } catch (error) {
     next(error);
   }
 }
 
+export async function getStudentProfile(
+  req: Request<{ studentId: string }>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const studentId = validateStudentIdParam(req.params.studentId);
+    const profile = studentProfileModel.getById(studentId);
+
+    if (!profile) {
+      throw notFound("Student profile not found.");
+    }
+
+    const payload: StudentProfileResponseData = {
+      profile
+    };
+
+    sendSuccess(res, 200, assertValidStudentProfileResponseData(payload));
+  } catch (error) {
+    next(error);
+  }
+}

@@ -2,18 +2,16 @@ import { orchestratorAgent } from "../agents/orchestratorAgent.js";
 import { studentProfileModel } from "../models/studentProfileModel.js";
 import { memoryService } from "./memoryService.js";
 import { tutorRouterService } from "./tutorRouterService.js";
-import type { ChatMessage, ChatRequestBody, TutorResponse } from "../types/domain.js";
+import type { ChatMessage } from "../types/domain.js";
+import type { ChatRequestBody, ChatResponseData } from "../types/api.js";
+import { notFound } from "../utils/errors.js";
 
 class OrchestratorService {
-  async handleChatTurn(input: ChatRequestBody): Promise<{
-    decision: Awaited<ReturnType<typeof orchestratorAgent.decideTutor>>;
-    response: TutorResponse;
-    recentMessages: ChatMessage[];
-  }> {
+  async handleChatTurn(input: ChatRequestBody): Promise<ChatResponseData> {
     const profile = studentProfileModel.getById(input.studentId);
 
     if (!profile) {
-      throw new Error("Student profile not found. Complete onboarding before starting chat.");
+      throw notFound("Student profile not found. Complete onboarding before starting chat.");
     }
 
     // Example flow:
@@ -50,4 +48,3 @@ class OrchestratorService {
 }
 
 export const orchestratorService = new OrchestratorService();
-

@@ -5,15 +5,22 @@ import type { UiMessage } from "@/types/api";
 interface ChatWindowProps {
   messages: UiMessage[];
   onSend: (content: string) => Promise<void>;
+  isSending?: boolean;
+  disabled?: boolean;
 }
 
-export function ChatWindow({ messages, onSend }: ChatWindowProps): JSX.Element {
+export function ChatWindow({
+  messages,
+  onSend,
+  isSending = false,
+  disabled = false
+}: ChatWindowProps): JSX.Element {
   const [draft, setDraft] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
-    if (!draft.trim()) {
+    if (!draft.trim() || isSending || disabled) {
       return;
     }
 
@@ -39,9 +46,10 @@ export function ChatWindow({ messages, onSend }: ChatWindowProps): JSX.Element {
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Ask the tutor a question..."
           rows={4}
+          disabled={disabled || isSending}
         />
-        <button className="button" type="submit">
-          Send message
+        <button className="button" type="submit" disabled={disabled || isSending}>
+          {isSending ? "Sending..." : "Send message"}
         </button>
       </form>
     </div>

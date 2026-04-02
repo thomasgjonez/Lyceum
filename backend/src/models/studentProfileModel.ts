@@ -1,5 +1,6 @@
 import { studentProfiles } from "./mockData.js";
-import type { OnboardingRequestBody, StudentProfile } from "../types/domain.js";
+import type { StudentProfile } from "../types/domain.js";
+import type { OnboardingRequestBody } from "../types/api.js";
 
 class StudentProfileModel {
   getById(studentId: string): StudentProfile | undefined {
@@ -27,4 +28,3 @@ class StudentProfileModel {
 }
 
 export const studentProfileModel = new StudentProfileModel();
-

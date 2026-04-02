@@ -1,11 +1,29 @@
 import type {
+  ApiErrorPayload,
   ApiChatRequest,
   ApiChatResponse,
   ApiOnboardingRequest,
-  ApiOnboardingResponse
+  ApiOnboardingResponse,
+  ApiResponse,
+  StudentProfile,
+  StudentProfileResponseData
 } from "@/types/api";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
+
+export class ApiClientError extends Error {
+  code: string;
+  details?: string[];
+  status: number;
+
+  constructor(status: number, error: ApiErrorPayload) {
+    super(error.message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = error.code;
+    this.details = error.details;
+  }
+}
 
 async function request<TResponse>(path: string, init?: RequestInit): Promise<TResponse> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -16,12 +34,18 @@ async function request<TResponse>(path: string, init?: RequestInit): Promise<TRe
     }
   });
 
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(errorBody?.error ?? `Request failed with status ${response.status}`);
+  const body = (await response.json().catch(() => null)) as ApiResponse<TResponse> | null;
+
+  if (!response.ok || !body?.success) {
+    const fallbackError: ApiErrorPayload = {
+      code: "REQUEST_FAILED",
+      message: `Request failed with status ${response.status}`
+    };
+
+    throw new ApiClientError(response.status, body && !body.success ? body.error : fallbackError);
   }
 
-  return (await response.json()) as TResponse;
+  return body.data;
 }
 
 export function sendChatMessage(body: ApiChatRequest): Promise<ApiChatResponse> {
@@ -36,4 +60,12 @@ export function submitOnboarding(body: ApiOnboardingRequest): Promise<ApiOnboard
     method: "POST",
     body: JSON.stringify(body)
   });
+}
+
+export async function getStudentProfile(studentId: string): Promise<StudentProfile> {
+  const response = await request<StudentProfileResponseData>(`/api/profile/${studentId}`, {
+    method: "GET"
+  });
+
+  return response.profile;
 }

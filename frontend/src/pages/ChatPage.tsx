@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ChatWindow } from "@/components/ChatWindow";
-import { sendChatMessage } from "@/services/api";
-import type { ApiChatResponse, UiMessage } from "@/types/api";
+import { StateNotice } from "@/components/StateNotice";
+import { getStudentProfile, sendChatMessage } from "@/services/api";
+import { APP_STATE_EVENT, ensureActiveSessionId, getActiveStudentId } from "@/services/localState";
+import type { StudentProfile, UiMessage } from "@/types/api";
 
 const initialMessages: UiMessage[] = [
   {
@@ -13,10 +15,51 @@ const initialMessages: UiMessage[] = [
 ];
 
 export function ChatPage(): JSX.Element {
+  const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>(initialMessages);
   const [status, setStatus] = useState("Idle");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadActiveProfile(): Promise<void> {
+      setIsLoading(true);
+      setErrorMessage(null);
+
+      const activeStudentId = getActiveStudentId();
+      if (!activeStudentId) {
+        setProfile(null);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const nextProfile = await getStudentProfile(activeStudentId);
+        setProfile(nextProfile);
+        setStatus("Ready");
+      } catch (error) {
+        setProfile(null);
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load the active profile.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    function handleStateChange(): void {
+      void loadActiveProfile();
+    }
+
+    void loadActiveProfile();
+    window.addEventListener(APP_STATE_EVENT, handleStateChange);
+    return () => window.removeEventListener(APP_STATE_EVENT, handleStateChange);
+  }, []);
 
   async function handleSend(content: string): Promise<void> {
+    if (!profile) {
+      return;
+    }
+
     const nextStudentMessage: UiMessage = {
       id: crypto.randomUUID(),
       role: "student",
@@ -24,12 +67,14 @@ export function ChatPage(): JSX.Element {
     };
 
     setMessages((current) => [...current, nextStudentMessage]);
+    setErrorMessage(null);
+    setIsSending(true);
     setStatus("Sending message to the backend...");
 
     try {
-      const response: ApiChatResponse = await sendChatMessage({
-        studentId: "student-demo",
-        sessionId: "session-demo",
+      const response = await sendChatMessage({
+        studentId: profile.id,
+        sessionId: ensureActiveSessionId(),
         message: content
       });
 
@@ -43,8 +88,24 @@ export function ChatPage(): JSX.Element {
       ]);
       setStatus(`Tutor selected: ${response.decision.tutorType}`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Unable to reach the chat endpoint.");
+      setStatus("Error");
+      setErrorMessage(error instanceof Error ? error.message : "Unable to reach the chat endpoint.");
+    } finally {
+      setIsSending(false);
     }
+  }
+
+  if (isLoading) {
+    return <StateNotice title="Loading chat" description="Checking whether an active student profile is available." />;
+  }
+
+  if (!profile) {
+    return (
+      <StateNotice
+        title="No student profile yet"
+        description="Create a student profile in the Profile tab before starting a tutoring session."
+      />
+    );
   }
 
   return (
@@ -56,11 +117,13 @@ export function ChatPage(): JSX.Element {
           The chat UI is intentionally simple. The backend decides whether the concept tutor,
           Socratic tutor, or practice coach should answer.
         </p>
+        <p className="status-text">Active student: {profile.name}</p>
       </div>
 
-      <ChatWindow messages={messages} onSend={handleSend} />
+      {errorMessage ? <StateNotice title="Chat error" description={errorMessage} tone="error" /> : null}
+
+      <ChatWindow messages={messages} onSend={handleSend} isSending={isSending} />
       <p className="status-text">{status}</p>
     </section>
   );
 }
-
