@@ -36,21 +36,31 @@ export abstract class BaseTutorAgent implements TutorAgent {
     },
     toolResult: TutorToolResult
   ): TutorResponse {
+    const conclude = toolResult.conclude || toolResult.subtaskCompleted;
+    const renderedMessage = conclude
+      ? buildConcludingTutorMessage({
+          rawResult: toolResult.result,
+          studentName: input.studentProfile.name,
+          tutorName: this.definition.displayName,
+        })
+      : [...options.intro, toolResult.result].join(" ").trim();
     const suggestedNextStep =
-      toolResult.suggestedNextStep || options.suggestedNextStep;
+      conclude
+        ? "Return control to the orchestrator."
+        : toolResult.suggestedNextStep || options.suggestedNextStep;
 
     return {
       agentId: this.definition.id,
       tutorType: this.definition.id,
-      message: [...options.intro, toolResult.result].join(" ").trim(),
+      message: renderedMessage,
       rationale: options.rationale,
-      goalCompleted: toolResult.conclude || toolResult.subtaskCompleted,
+      goalCompleted: conclude,
       suggestedNextStep,
       toolResult: {
         ...toolResult,
-        result: [...options.intro, toolResult.result].join(" ").trim(),
-        conclude: toolResult.conclude || toolResult.subtaskCompleted,
-        subtaskCompleted: toolResult.conclude || toolResult.subtaskCompleted,
+        result: renderedMessage,
+        conclude,
+        subtaskCompleted: conclude,
         suggestedNextStep,
       },
       metadata: {
@@ -63,4 +73,23 @@ export abstract class BaseTutorAgent implements TutorAgent {
   abstract generateResponse(
     input: GenerateTutorAgentInput
   ): Promise<TutorResponse>;
+}
+
+function buildConcludingTutorMessage(input: {
+  rawResult: string;
+  studentName: string;
+  tutorName: string;
+}): string {
+  const normalized = input.rawResult.trim();
+  const opensNewWork =
+    normalized.includes("?") ||
+    /\b(would you like|do you want|try another|next step|practice more|keep going|continue with)\b/i.test(
+      normalized
+    );
+
+  if (normalized && !opensNewWork) {
+    return normalized;
+  }
+
+  return `Glad to hear it, ${input.studentName}. It sounds like this goal is complete. ${input.tutorName} is concluding here.`;
 }

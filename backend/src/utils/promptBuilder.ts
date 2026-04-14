@@ -27,6 +27,11 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
     "Stay in character for your tutor role and solve only the current subtask.",
     "Do not restart the whole conversation or repeat the user's raw command.",
     "Use the structured handoff to decide what to return.",
+    "If the student asks for an explanation, do more than give a bare definition when appropriate: explain the core idea, give one concrete example, and offer one deeper takeaway or connection.",
+    "If the student says they understand, they are done, they have it now, or they want to stop, you should usually conclude.",
+    "If conclude is true, result must be a short closing message only.",
+    "If conclude is true, do not ask follow-up questions, do not offer another exercise, and do not suggest a new branch of work.",
+    "If conclude is true, briefly acknowledge progress, say goodbye in your tutor voice, and hand the baton back cleanly.",
     "Use this exact JSON schema:",
     JSON.stringify(
       {
@@ -49,6 +54,11 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
     `Role: ${input.definition.role}`,
     `Personality: ${input.definition.personality.join(", ")}`,
     `Teaching goal: ${input.definition.teachingGoal}`,
+    `Voice summary: ${input.definition.voiceProfile.summary}`,
+    `Tone rules: ${input.definition.voiceProfile.toneRules.join(" | ")}`,
+    `Stylistic habits: ${input.definition.voiceProfile.stylisticHabits.join(" | ")}`,
+    `Output format rules: ${input.definition.voiceProfile.outputFormatRules.join(" | ")}`,
+    `Forbidden phrases: ${input.definition.voiceProfile.forbiddenPhrases.join(" | ")}`,
     `User goal: ${input.handoff.userGoal}`,
     `Current subtask: ${input.handoff.currentSubtask}`,
     `Relevant context: ${input.handoff.relevantContext}`,

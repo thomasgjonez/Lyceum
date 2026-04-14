@@ -21,7 +21,7 @@ export class ConceptTutorAgent extends BaseTutorAgent {
         rationale:
           "Concept tutor was selected to provide direct explanation and concept clarification.",
         suggestedNextStep:
-          "Ask the student to restate the concept in their own words.",
+          "Offer one deeper angle on the topic, such as a stronger example, a key distinction, or how it connects to a bigger idea.",
       },
       toolResult
     );

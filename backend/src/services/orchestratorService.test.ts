@@ -51,3 +51,18 @@ test("orchestrator answers tutor capability meta questions directly", async () =
   assert.equal(decision.action, "respond_directly");
   assert.match(decision.responseToUser ?? "", /Ask in plain language|I’ll decide/i);
 });
+
+test("orchestrator delegates clear concept-teaching requests instead of teaching directly", async () => {
+  const decision = await orchestratorAgent.decideNextAction({
+    studentProfile: profile,
+    latestStudentMessage: "Can you explain the concept of addition?",
+    recentMessages: [],
+    activeTutor: undefined,
+    activeHandoff: undefined
+  });
+
+  assert.equal(decision.action, "call_tutor");
+  assert.equal(decision.selectedTutor, "concept-tutor");
+  assert.ok(decision.handoff);
+  assert.match(decision.handoff?.currentSubtask ?? "", /Explain|addition/i);
+});
