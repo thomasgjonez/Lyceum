@@ -57,10 +57,10 @@ export function LoginPage(): JSX.Element {
   return (
     <section className="auth-shell">
       <div className="auth-panel">
-        <p className="eyebrow">AI Tutoring App</p>
+        <p className="eyebrow">Lyceum</p>
         <h1>Student access</h1>
         <p className="muted">
-          Sign in to continue your tutoring sessions, saved profile, and recent progress.
+          Sign in to continue your study sessions, tutor handoffs, and saved learning history.
         </p>
 
         <div className="auth-toggle">

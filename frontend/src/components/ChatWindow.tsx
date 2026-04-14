@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { UiMessage } from "@/types/api";
 
@@ -9,6 +9,7 @@ interface ChatWindowProps {
   onRetry?: () => Promise<void>;
   isSending?: boolean;
   isStartingNewSession?: boolean;
+  activeSpeakerLabel?: string;
   disabled?: boolean;
 }
 
@@ -19,9 +20,25 @@ export function ChatWindow({
   onRetry,
   isSending = false,
   isStartingNewSession = false,
+  activeSpeakerLabel = "Assistant",
   disabled = false
 }: ChatWindowProps): JSX.Element {
   const [draft, setDraft] = useState("");
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+  const messageEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const list = messageListRef.current;
+    const end = messageEndRef.current;
+
+    if (!list || !end) {
+      return;
+    }
+
+    end.scrollIntoView({
+      block: "end"
+    });
+  }, [messages, isSending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -39,8 +56,8 @@ export function ChatWindow({
     <div className="chat-window">
       <div className="chat-window-header">
         <div>
-          <p className="eyebrow">Shared Thread</p>
-          <h3>Conversation</h3>
+          <p className="eyebrow">Chat</p>
+          <h3>Shared conversation</h3>
         </div>
         <div className="chat-header-actions">
           {onNewSession ? (
@@ -57,8 +74,8 @@ export function ChatWindow({
         </div>
       </div>
 
-      <div className="message-list">
-        {messages.length === 0 ? <p className="muted">No messages yet. Start the session with a question.</p> : null}
+      <div className="message-list" ref={messageListRef}>
+        {messages.length === 0 ? <p className="muted">No messages yet. Start the session with a topic or question.</p> : null}
         {messages.map((message) => (
           <div
             key={message.id}
@@ -80,6 +97,22 @@ export function ChatWindow({
             </article>
           </div>
         ))}
+        {isSending ? (
+          <div className="message-row message-row-assistant message-row-typing">
+            <div className="message-avatar message-avatar-assistant">AI</div>
+            <article className="message message-assistant message-typing">
+              <div className="message-meta">
+                <p className="message-role">{activeSpeakerLabel}</p>
+              </div>
+              <div className="typing-indicator" aria-label={`${activeSpeakerLabel} is typing`} role="status">
+                <span />
+                <span />
+                <span />
+              </div>
+            </article>
+          </div>
+        ) : null}
+        <div className="message-end-anchor" ref={messageEndRef} />
       </div>
 
       <form className="chat-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -87,7 +120,7 @@ export function ChatWindow({
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Message the tutor..."
+            placeholder="Write a message..."
             rows={3}
             disabled={disabled || isSending}
           />

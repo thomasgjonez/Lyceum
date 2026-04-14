@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/backend/src/server.js",
-    "test": "node --import tsx --test src/app.integration.test.ts src/services/orchestratorService.test.ts"
+    "test": "node --import tsx --test src/app.integration.test.ts src/services/orchestratorService.test.ts src/services/tutorToolService.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

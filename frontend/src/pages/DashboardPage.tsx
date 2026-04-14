@@ -78,12 +78,12 @@ export function DashboardPage(): JSX.Element {
   }
 
   return (
-    <section className="panel stack">
+    <section className="panel stack dashboard-page">
       <div>
         <p className="eyebrow">Dashboard</p>
-        <h2>Student and tutor overview</h2>
+        <h2>Student overview</h2>
         <p className="muted">
-          Review the current topic, recent session summaries, memory signals, and tutor capabilities in one place.
+          Review the current topic, recent session summaries, learning memory, and tutor capabilities in one place.
         </p>
       </div>
 

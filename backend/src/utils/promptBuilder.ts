@@ -1,4 +1,9 @@
-import type { ChatMessage, StudentProfile, TutorType } from "../types/domain.js";
+import type {
+  ChatMessage,
+  StudentProfile,
+  TutorToolExecution,
+  TutorType
+} from "../types/domain.js";
 import type { TutorAgentDefinition } from "../types/tutor.js";
 
 interface BuildPromptInput {
@@ -8,6 +13,7 @@ interface BuildPromptInput {
   recentMessages: ChatMessage[];
   handoff: import("../types/domain.js").TutorToolHandoff;
   definition: TutorAgentDefinition;
+  toolTrace?: TutorToolExecution[];
 }
 
 export function buildTutorPrompt(input: BuildPromptInput): string {
@@ -20,6 +26,12 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
     input.latestStudentMessage,
     input.handoff.currentSubtask
   );
+  const toolTrace = (input.toolTrace ?? [])
+    .map(
+      (entry, index) =>
+        `${index + 1}. ${entry.toolName}\nArguments: ${JSON.stringify(entry.arguments)}\nResult: ${entry.result}`
+    )
+    .join("\n\n");
 
   return [
     "You are a specialist tutor tool inside a multi-agent tutoring system.",
@@ -27,11 +39,22 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
     "Stay in character for your tutor role and solve only the current subtask.",
     "Do not restart the whole conversation or repeat the user's raw command.",
     "Use the structured handoff to decide what to return.",
+    "You may either return a final tutor response or request exactly one tool call.",
+    "If a tool would materially help, set toolCall and keep the final tutoring answer brief until the tool result is available.",
+    "Use the conclude tool when the current subtask is complete and you are ready to hand the baton back to the orchestrator.",
     "If the student asks for an explanation, do more than give a bare definition when appropriate: explain the core idea, give one concrete example, and offer one deeper takeaway or connection.",
     "If the student says they understand, they are done, they have it now, or they want to stop, you should usually conclude.",
     "If conclude is true, result must be a short closing message only.",
     "If conclude is true, do not ask follow-up questions, do not offer another exercise, and do not suggest a new branch of work.",
     "If conclude is true, briefly acknowledge progress, say goodbye in your tutor voice, and hand the baton back cleanly.",
+    "Available tools:",
+    [
+      "- conclude: end the tutor loop and hand the baton back. Arguments: farewellMessage?, reason?",
+      "- generate_practice: create practice items. Arguments: topic?, focus?, difficulty?, count?",
+      "- evaluate_answer: assess the student's answer. Arguments: studentAnswer?, topic?, referenceAnswer?, rubric?",
+      "- session_memory_read: inspect session and memory context. Arguments: kind?, limit?",
+      "- session_memory_write: store a memory note. Arguments: kind?, content"
+    ].join("\n"),
     "Use this exact JSON schema:",
     JSON.stringify(
       {
@@ -40,7 +63,11 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
         subtaskCompleted: false,
         confidence: 0.85,
         suggestedNextStep: "what the orchestrator should consider next",
-        recommendedFollowupTutor: "concept-tutor | socratic-tutor | practice-coach | null"
+        recommendedFollowupTutor: "concept-tutor | socratic-tutor | practice-coach | null",
+        toolCall: {
+          toolName: "conclude | generate_practice | evaluate_answer | session_memory_read | session_memory_write",
+          arguments: {}
+        }
       },
       null,
       2
@@ -69,6 +96,7 @@ export function buildTutorPrompt(input: BuildPromptInput): string {
     `Learning style: ${input.studentProfile.learningStyle}`,
     `Pacing preference: ${input.studentProfile.pacingPreference}`,
     `Relevant profile context: ${relevantProfileContext}`,
+    `Prior tool results: ${toolTrace || "None."}`,
     `Recent conversation: ${history || "No recent messages."}`,
     `Latest student message: ${input.latestStudentMessage}`
   ].join("\n");

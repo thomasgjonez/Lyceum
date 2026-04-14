@@ -21,9 +21,9 @@ function AppShell(): JSX.Element {
     <div className="app-shell">
       <aside className="sidebar">
         <div>
-          <p className="eyebrow">AI Tutoring MVP</p>
-          <h1>Tutor Control Center</h1>
-          <p className="muted">Onboarding, dashboard signals, session history, and routed tutoring in one local app.</p>
+          <p className="eyebrow">Lyceum</p>
+          <h1>Tutor Workspace</h1>
+          <p className="muted">One place for guided study, tutor handoffs, and persistent learning sessions.</p>
           <p className="status-text">Signed in as {currentUser?.email ?? "unknown user"}</p>
         </div>
 
@@ -32,7 +32,7 @@ function AppShell(): JSX.Element {
           <NavLink to="/chat">Chat</NavLink>
         </nav>
         <button
-          className="button button-secondary"
+          className="button sidebar-logout-button"
           onClick={() => {
             clearAuthSession();
             navigate("/login", { replace: true });

@@ -7,6 +7,13 @@ export const SESSION_STATUSES = ["active", "completed"] as const;
 export const MEMORY_KINDS = ["preference", "progress", "summary"] as const;
 export const GOAL_STATUSES = ["pending", "in_progress", "completed"] as const;
 export const AGENT_IDS = ["orchestrator", ...TUTOR_TYPES] as const;
+export const TUTOR_TOOL_NAMES = [
+  "conclude",
+  "generate_practice",
+  "evaluate_answer",
+  "session_memory_read",
+  "session_memory_write"
+] as const;
 export const ORCHESTRATOR_ACTIONS = [
   "respond_directly",
   "call_tutor",
@@ -22,6 +29,7 @@ export type SessionStatus = (typeof SESSION_STATUSES)[number];
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
 export type AgentId = (typeof AGENT_IDS)[number];
+export type TutorToolName = (typeof TUTOR_TOOL_NAMES)[number];
 export type OrchestratorAction = (typeof ORCHESTRATOR_ACTIONS)[number];
 
 export interface UserAccount {
@@ -79,6 +87,17 @@ export interface TutorToolHandoff {
   preferredTutor?: TutorType;
 }
 
+export interface TutorToolCall {
+  toolName: TutorToolName;
+  arguments: Record<string, unknown>;
+}
+
+export interface TutorToolExecution {
+  toolName: TutorToolName;
+  arguments: Record<string, unknown>;
+  result: string;
+}
+
 export interface TutorToolResult {
   result: string;
   conclude: boolean;
@@ -86,6 +105,8 @@ export interface TutorToolResult {
   confidence: number;
   suggestedNextStep: string;
   recommendedFollowupTutor?: TutorType;
+  toolCall?: TutorToolCall;
+  toolTrace?: TutorToolExecution[];
 }
 
 export interface OrchestratorPlan {

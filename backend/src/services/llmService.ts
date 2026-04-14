@@ -30,6 +30,21 @@ class MockProviderAdapter implements ProviderAdapter {
       return buildMockTutorToolResult(prompt);
     }
 
+    if (prompt.includes("You are a practice generation tool for a tutoring system.")) {
+      const topic = extractPromptField(prompt, "Topic") ?? "the current topic";
+      const count = Number(extractPromptField(prompt, "Count") ?? "3");
+      return Array.from({ length: Math.max(1, Math.min(count, 5)) }, (_, index) => `${index + 1}. Practice item on ${topic}`)
+        .join("\n");
+    }
+
+    if (prompt.includes("You are an answer-evaluation tool for a tutoring system.")) {
+      return [
+        "Assessment: Partially correct.",
+        "Correctness: The answer shows some understanding but is missing precision.",
+        "Feedback: Clarify the core idea and support it with one concrete example."
+      ].join("\n");
+    }
+
     const latestMessageLine = prompt
       .split("\n")
       .find((line) => line.startsWith("Latest student message:"));

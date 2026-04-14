@@ -199,33 +199,10 @@ export function ChatPage(): JSX.Element {
 
   return (
     <section className="chat-page stack">
-      <div className="chat-hero">
-        <div>
-          <p className="eyebrow">Chat</p>
-          <h2>Study conversation</h2>
-          <p className="muted">
-            One shared thread, one input box, and a cleaner conversational view over the current tutoring session.
-          </p>
-        </div>
-
-        <div className="chat-meta-card">
-          <span className="label">Active speaker</span>
-          <strong>{activeSpeakerLabel}</strong>
-          <span className="status-text">
-            {session?.goalStatus === "in_progress" && session?.currentGoal
-              ? session.currentGoal
-              : session
-                ? session.currentTopic
-                : "No active topic"}
-          </span>
-        </div>
-      </div>
-
       {errorMessage ? <StateNotice title="Chat error" description={errorMessage} tone="error" /> : null}
 
-      <p className="status-text chat-status">{status}</p>
-
       <ChatWindow
+        activeSpeakerLabel={activeSpeakerLabel}
         isSending={isSending}
         isStartingNewSession={isStartingNewSession}
         messages={messages}
