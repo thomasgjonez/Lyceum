@@ -1,9 +1,20 @@
 export type {
+  AgentId,
   ChatMessage,
+  DashboardSummary,
+  GoalStatus,
   LearningSession,
+  MemoryRecord,
   MessageRole,
-  OrchestratorDecision,
+  OrchestratorAction,
+  OrchestratorPlan,
+  PacingPreference,
+  SessionStatus,
   StudentProfile,
+  TutorCapability,
   TutorResponse,
-  TutorType
+  TutorToolHandoff,
+  TutorToolResult,
+  TutorType,
+  UserAccount
 } from "../../../shared/src/contracts.js";

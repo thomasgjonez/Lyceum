@@ -1,11 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 
-import { studentProfileModel } from "../models/studentProfileModel.js";
-import type {
-  OnboardingRequestBody,
-  StudentProfileResponseData
-} from "../types/api.js";
-import { notFound } from "../utils/errors.js";
+import { profileService } from "../services/profileService.js";
+import type { OnboardingRequestBody } from "../types/api.js";
 import { sendSuccess } from "../utils/http.js";
 import {
   assertValidOnboardingResponseData,
@@ -20,23 +16,8 @@ export async function submitOnboarding(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { name, email, goals, skillLevel, learningStyle } = validateOnboardingRequestBody(req.body);
-
-    const profile = studentProfileModel.createOrUpdate({
-      name,
-      email,
-      goals,
-      skillLevel,
-      learningStyle
-    });
-
-    sendSuccess(
-      res,
-      201,
-      assertValidOnboardingResponseData({
-        profile
-      })
-    );
+    const payload = await profileService.saveProfile(req.auth!.userId, validateOnboardingRequestBody(req.body));
+    sendSuccess(res, 201, assertValidOnboardingResponseData(payload));
   } catch (error) {
     next(error);
   }
@@ -48,18 +29,35 @@ export async function getStudentProfile(
   next: NextFunction
 ): Promise<void> {
   try {
-    const studentId = validateStudentIdParam(req.params.studentId);
-    const profile = studentProfileModel.getById(studentId);
-
-    if (!profile) {
-      throw notFound("Student profile not found.");
-    }
-
-    const payload: StudentProfileResponseData = {
-      profile
-    };
-
+    const payload = await profileService.getProfile(req.auth!.userId, validateStudentIdParam(req.params.studentId));
     sendSuccess(res, 200, assertValidStudentProfileResponseData(payload));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMyProfile(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const payload = await profileService.getMyProfile(req.auth!.userId);
+    sendSuccess(res, 200, assertValidStudentProfileResponseData(payload));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getDashboardData(
+  req: Request<{ studentId: string }>,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const studentId = validateStudentIdParam(req.params.studentId);
+    const payload = await profileService.getDashboard(req.auth!.userId, studentId);
+    sendSuccess(res, 200, payload);
   } catch (error) {
     next(error);
   }

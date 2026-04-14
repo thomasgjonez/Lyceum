@@ -1,32 +1,30 @@
-# AI Tutoring App MVP Scaffold
+# AI Tutoring App MVP
 
-Monorepo scaffold for an AI tutoring web app with a React frontend and an Express backend. Stage 1 is now complete: the app has shared contracts, standardized API envelopes, request validation, real onboarding form state, and frontend loading and error handling for the main pages.
+Monorepo for a local AI tutoring app with a React frontend, Express backend, shared contracts, persistent local storage, protected routes, session history, tutor orchestration, and a provider abstraction for future LLM expansion.
+
+## Delivered Product Scope
+
+The repo now covers the practical MVP cut from `PROJECT_PLAN.md`:
+
+- Shared contracts across frontend and backend
+- Protected auth flow with signup, login, logout, and `/api/auth/me`
+- Multi-step onboarding with goals, skill level, learning style, subject focus, and pacing preference
+- Profile hydration and ownership checks
+- Session creation, retrieval, history loading, optimistic chat, and retry handling
+- Structured tutor routing with decision policy, rationale, confidence, and tutor attribution
+- Memory writes and dashboard progress signals
+- File-backed repository persistence so data survives restarts
+- Health and readiness endpoints
+- Request logging and centralized error handling
+- Backend unit tests, backend API integration test, and frontend render tests
 
 ## Stack
 
-- Frontend: React, TypeScript, Vite
+- Frontend: React, TypeScript, Vite, React Router
 - Backend: Node.js, Express, TypeScript
 - Shared contracts: TypeScript types in `shared/`
-- Architecture: Monorepo with separate `frontend/`, `backend/`, and `shared/` areas
-
-## Features Included In The Scaffold
-
-- Student onboarding page
-- Chat page
-- Dashboard page
-- Shared request and response contracts used by both apps
-- Standard API success and error envelopes
-- Runtime request validation for onboarding and chat
-- Placeholder orchestrator service and tutor agents
-- Mock student profile and session storage
-- Basic Express middleware, error handling, and route structure
-- LLM abstraction service stub for future provider integrations
-
-## Project Structure
-
-- `frontend/`: React app, routing, UI components, API client, local active-profile state
-- `backend/`: Express API, controllers, validation, services, agents, mock models
-- `shared/`: Shared domain and API contracts consumed by both apps
+- Persistence: local JSON-backed repository in `backend/data/store.json`
+- LLM abstraction: provider adapters with `mock` and `openai` support paths
 
 ## Setup
 
@@ -36,7 +34,7 @@ Monorepo scaffold for an AI tutoring web app with a React frontend and an Expres
 npm install
 ```
 
-2. Copy the example environment files if needed:
+2. Copy the example environment files:
 
 ```bash
 cp backend/.env.example backend/.env
@@ -49,19 +47,15 @@ cp frontend/.env.example frontend/.env
 npm run dev
 ```
 
-4. Open the app and create a student profile in the `Profile` tab.
+4. Open the frontend at `http://localhost:5173`, create an account, complete onboarding, then use the dashboard and chat tabs.
 
-5. Use the same active student in the `Dashboard` and `Chat` tabs. The frontend stores the current student ID and session ID in local storage for local MVP development.
-
-6. Build the monorepo:
+## Scripts
 
 ```bash
+npm run dev
 npm run build
-```
-
-7. Start the backend production build:
-
-```bash
+npm run test
+npm run lint
 npm run start
 ```
 
@@ -69,27 +63,46 @@ npm run start
 
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:4000`
+- Health: `http://localhost:4000/health`
+- Readiness: `http://localhost:4000/ready`
+
+## Environment
+
+Backend variables:
+
+- `PORT`
+- `CORS_ORIGIN`
+- `DEFAULT_LLM_PROVIDER`
+- `AUTH_TOKEN_SECRET`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `REQUEST_TIMEOUT_MS`
+- `DATA_STORE_FILE`
+
+Frontend variables:
+
+- `VITE_API_BASE_URL`
 
 ## Local Development Conventions
 
-- The backend returns a consistent envelope:
-  - Success: `{ success: true, data, meta }`
-  - Error: `{ success: false, error, meta }`
-- Shared request and response contracts live in `shared/src/api.ts`.
-- Shared domain types live in `shared/src/contracts.ts`.
-- The frontend assumes one active local student at a time and stores that state in browser local storage.
-- Mock in-memory backend models are still the source of truth until the persistence stage is implemented.
+- API responses use shared success and error envelopes from `shared/src/api.ts`.
+- The frontend stores the auth token plus active student and session IDs in local storage.
+- Protected backend routes require `Authorization: Bearer <token>`.
+- Tutor routing uses profile data, recent messages, and recent memory to choose a tutor policy.
+- To use real OpenAI responses locally, set `DEFAULT_LLM_PROVIDER=openai`, add `OPENAI_API_KEY`, and use `OPENAI_MODEL=gpt-5-nano`.
 
-## Architectural Notes
+## Persistence Notes
 
-- `orchestratorService` coordinates profile lookup, memory lookup, tutor selection, tutor response generation, and memory updates.
-- `llmService` is intentionally provider-agnostic so OpenAI, Anthropic, local models, or other providers can be added later behind one interface.
-- `models/` currently uses mock in-memory data structures so MongoDB or PostgreSQL can be introduced later without changing controller shapes.
-- `shared/` is now the contract layer used by both frontend and backend for API payloads and tutoring domain types.
+- The current persistence layer is a file-backed repository for local MVP work.
+- Data is seeded automatically if `backend/data/store.json` does not exist.
+- `DATA_STORE_FILE` can point tests or alternate environments at a separate JSON store.
+- The repository boundary is in place so PostgreSQL or MongoDB can replace the JSON store later without rewriting controllers or frontend contracts.
 
-## Next Suggested Steps
+## Production Readiness Notes
 
-- Add persistent repositories for student profiles, sessions, and memory
-- Replace tutor stubs with real prompt orchestration and provider adapters
-- Add auth flows and session management
-- Add tests and structured logging
+- Set a strong `AUTH_TOKEN_SECRET` outside local development.
+- Restrict `CORS_ORIGIN` to the frontend deployment origin.
+- If you enable the OpenAI provider, configure `OPENAI_API_KEY` and `OPENAI_MODEL` such as `gpt-5-nano`.
+- Rate limiting is not yet enforced in middleware, so add it before internet exposure.
+- The frontend can be built with `npm run build --workspace frontend` and hosted as static files.
+- The backend can be deployed separately as a Node service with the same API contract.

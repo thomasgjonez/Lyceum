@@ -1,10 +1,16 @@
 import type {
   ChatMessage,
+  DashboardSummary,
+  LearningSession,
+  AgentId,
   LearningStyle,
-  OrchestratorDecision,
+  MemoryRecord,
+  OrchestratorPlan,
+  PacingPreference,
   SkillLevel,
   StudentProfile,
-  TutorResponse
+  TutorResponse,
+  UserAccount
 } from "./contracts.js";
 
 export interface ApiMeta {
@@ -37,10 +43,27 @@ export interface ChatRequestBody {
   message: string;
 }
 
+export interface CreateSessionRequestBody {
+  studentId: string;
+  topic?: string;
+}
+
 export interface ChatResponseData {
-  decision: OrchestratorDecision;
-  response: TutorResponse;
+  orchestratorPlan: OrchestratorPlan;
+  tutorResponse: TutorResponse;
+  session: LearningSession;
   recentMessages: ChatMessage[];
+  activeSpeaker: AgentId;
+  activeSpeakerLabel: string;
+  batonReturned: boolean;
+}
+
+export interface SessionResponseData {
+  session: LearningSession;
+}
+
+export interface SessionListResponseData {
+  sessions: LearningSession[];
 }
 
 export interface OnboardingRequestBody {
@@ -49,6 +72,8 @@ export interface OnboardingRequestBody {
   goals: string[];
   skillLevel: SkillLevel;
   learningStyle: LearningStyle;
+  subjectFocus: string[];
+  pacingPreference: PacingPreference;
 }
 
 export interface OnboardingResponseData {
@@ -57,4 +82,31 @@ export interface OnboardingResponseData {
 
 export interface StudentProfileResponseData {
   profile: StudentProfile;
+}
+
+export interface DashboardResponseData {
+  profile: StudentProfile;
+  recentSessions: LearningSession[];
+  recentMemory: MemoryRecord[];
+  summary: DashboardSummary;
+}
+
+export interface SignupRequestBody {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginRequestBody {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponseData {
+  token: string;
+  user: UserAccount;
+}
+
+export interface CurrentUserResponseData {
+  user: UserAccount;
 }

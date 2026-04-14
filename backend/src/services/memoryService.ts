@@ -1,35 +1,37 @@
-import { learningSessionModel } from "../models/learningSessionModel.js";
-import type { ChatMessage, TutorResponse } from "../types/domain.js";
+import type { LearningSession, MemoryRecord, TutorResponse } from "../types/domain.js";
+import { appRepository } from "../repositories/appRepository.js";
 
 class MemoryService {
-  getRecentMessages(sessionId: string, limit = 10): ChatMessage[] {
-    const session = learningSessionModel.getById(sessionId);
+  async getRecentMessages(sessionId: string, limit = 10): Promise<LearningSession["messages"]> {
+    const session = await appRepository.getSessionById(sessionId);
     return session ? session.messages.slice(-limit) : [];
   }
 
-  appendStudentMessage(sessionId: string, studentId: string, content: string): void {
-    learningSessionModel.addMessage(sessionId, {
-      id: crypto.randomUUID(),
-      sessionId,
-      studentId,
-      role: "student",
-      content,
-      createdAt: new Date().toISOString()
-    });
+  async getRecentMemory(studentId: string, limit = 5): Promise<MemoryRecord[]> {
+    const memory = await appRepository.listMemoryByStudentId(studentId);
+    return memory.slice(0, limit);
   }
 
-  appendTutorMessage(sessionId: string, studentId: string, response: TutorResponse): void {
-    learningSessionModel.addMessage(sessionId, {
+  async writeInteractionMemory(session: LearningSession, response: TutorResponse): Promise<void> {
+    const latestStudentMessage = session.messages.filter((message) => message.role === "student").at(-1);
+    const summaryContent = [
+      `Topic: ${session.currentTopic}.`,
+      latestStudentMessage ? `Student asked: ${latestStudentMessage.content}` : null,
+      `Tutor type: ${response.tutorType}.`,
+      `Next step: ${response.suggestedNextStep ?? "Continue the tutoring flow."}`
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    await appRepository.appendMemory({
       id: crypto.randomUUID(),
-      sessionId,
-      studentId,
-      role: "assistant",
-      content: response.message,
-      tutorType: response.tutorType,
+      studentId: session.studentId,
+      sessionId: session.id,
+      kind: "summary",
+      content: summaryContent,
       createdAt: new Date().toISOString()
     });
   }
 }
 
 export const memoryService = new MemoryService();
-

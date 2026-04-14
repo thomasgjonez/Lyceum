@@ -3,27 +3,27 @@ import { useEffect, useState } from "react";
 import { ProgressPanel } from "@/components/ProgressPanel";
 import { StateNotice } from "@/components/StateNotice";
 import { TutorCard } from "@/components/TutorCard";
-import { getStudentProfile } from "@/services/api";
-import { APP_STATE_EVENT, getActiveSessionId, getActiveStudentId } from "@/services/localState";
-import type { StudentProfile } from "@/types/api";
+import { getDashboard, getMyProfile } from "@/services/api";
+import { APP_STATE_EVENT, getActiveStudentId, setActiveStudentId } from "@/services/localState";
+import type { DashboardResponseData } from "@/types/api";
 
 const tutors = [
   {
-    title: "ConceptTutorAgent",
-    description: "Explains foundational ideas with structured examples and clear walkthroughs."
+    title: "Minerva",
+    description: "Handles direct explanation, concept repair, and visual-style clarification."
   },
   {
-    title: "SocraticTutorAgent",
-    description: "Uses guided questions to help the student reason toward the answer."
+    title: "Socrates",
+    description: "Shifts the conversation toward guided discovery when the student should reason aloud."
   },
   {
-    title: "PracticeCoachAgent",
-    description: "Focuses on drills, feedback loops, and confidence-building repetition."
+    title: "Coach",
+    description: "Creates short drills, applied prompts, and next-step practice loops."
   }
 ];
 
 export function DashboardPage(): JSX.Element {
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [dashboard, setDashboard] = useState<DashboardResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -33,16 +33,18 @@ export function DashboardPage(): JSX.Element {
       setErrorMessage(null);
 
       const activeStudentId = getActiveStudentId();
-      if (!activeStudentId) {
-        setProfile(null);
-        setIsLoading(false);
-        return;
-      }
 
       try {
-        setProfile(await getStudentProfile(activeStudentId));
+        const studentId: string =
+          activeStudentId ??
+          (await getMyProfile().then((profile) => {
+            setActiveStudentId(profile.id);
+            return profile.id;
+          }));
+
+        setDashboard(await getDashboard(studentId));
       } catch (error) {
-        setProfile(null);
+        setDashboard(null);
         setErrorMessage(error instanceof Error ? error.message : "Unable to load dashboard data.");
       } finally {
         setIsLoading(false);
@@ -66,11 +68,11 @@ export function DashboardPage(): JSX.Element {
     return <StateNotice title="Dashboard error" description={errorMessage} tone="error" />;
   }
 
-  if (!profile) {
+  if (!dashboard) {
     return (
       <StateNotice
         title="No dashboard data yet"
-        description="Create a student profile in the Profile tab to unlock progress and session details."
+        description="Start chatting to generate sessions and progress details."
       />
     );
   }
@@ -81,12 +83,11 @@ export function DashboardPage(): JSX.Element {
         <p className="eyebrow">Dashboard</p>
         <h2>Student and tutor overview</h2>
         <p className="muted">
-          This page is the landing view for progress summaries, active sessions, and orchestrator
-          insights.
+          Review the current topic, recent session summaries, memory signals, and tutor capabilities in one place.
         </p>
       </div>
 
-      <ProgressPanel profile={profile} sessionId={getActiveSessionId()} />
+      <ProgressPanel summary={dashboard.summary} profile={dashboard.profile} sessions={dashboard.recentSessions} />
 
       <div className="card-grid">
         {tutors.map((tutor) => (
